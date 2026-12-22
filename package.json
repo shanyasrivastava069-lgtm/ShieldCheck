@@ -1,0 +1,14 @@
+{
+  "name": "shieldcheck-fullstack",
+  "version": "2.0.0",
+  "description": "ShieldCheck — Full-stack cybersecurity awareness platform and threat risk analyzer powered by Node.js and SQLite (node:sqlite).",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node scripts/verify.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}
