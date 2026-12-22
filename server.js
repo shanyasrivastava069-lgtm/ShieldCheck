@@ -8,8 +8,8 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { createDatabase, hashPassword, verifyPassword, hashToken, generateToken } = require('./db/database');
-const { analyzeText, analyzeQrPayload, extractUrls, refang, CATEGORY_META } = require('./lib/analyzer');
+const { createDatabase, hashPassword, verifyPassword, hashToken, generateToken } = require('./database');
+const { analyzeText, analyzeQrPayload, extractUrls, refang, CATEGORY_META } = require('./analyzer');
 
 const ROOT_DIR = __dirname;
 const SESSION_COOKIE = 'sc_session';
@@ -223,7 +223,7 @@ function validateSafeRegex(pattern) {
 // ---------- Server Factory ----------
 function createServer({ dbPath, uploadsDir } = {}) {
   const { db, dbPath: resolvedDbPath, adminEmail } = createDatabase(dbPath);
-  const resolvedUploadsDir = uploadsDir || (
+  const resolvedUploadsDir = uploadsDir || process.env.UPLOADS_DIR || (
     resolvedDbPath === ':memory:'
       ? path.join(require('node:os').tmpdir(), 'shieldcheck-test-uploads')
       : path.join(path.dirname(resolvedDbPath), 'uploads')
@@ -335,15 +335,19 @@ function createServer({ dbPath, uploadsDir } = {}) {
     const pathname = parsedUrl.pathname;
     const method = (req.method || 'GET').toUpperCase();
 
-    // Static assets
-    if (method === 'GET' && PUBLIC_FILES.has(pathname)) {
+    // Static assets (support HEAD for uptime/health probes)
+    if ((method === 'GET' || method === 'HEAD') && PUBLIC_FILES.has(pathname)) {
       const entry = PUBLIC_FILES.get(pathname);
       const fullPath = path.join(ROOT_DIR, entry.file);
       try {
         const content = fs.readFileSync(fullPath);
         setSecurityHeaders(res);
-        res.writeHead(200, { 'Content-Type': entry.type, 'Cache-Control': 'no-cache' });
-        res.end(content);
+        res.writeHead(200, {
+          'Content-Type': entry.type,
+          'Content-Length': content.length,
+          'Cache-Control': 'no-cache'
+        });
+        res.end(method === 'HEAD' ? undefined : content);
       } catch {
         sendJson(res, 404, { error: 'Asset not found.' });
       }
@@ -361,7 +365,12 @@ function createServer({ dbPath, uploadsDir } = {}) {
     const clientId = getOrSetClientId(req, res);
 
     // ==================== HEALTH ====================
-    if (method === 'GET' && pathname === '/api/health') {
+    if ((method === 'GET' || method === 'HEAD') && pathname === '/api/health') {
+      if (method === 'HEAD') {
+        setSecurityHeaders(res);
+        res.writeHead(200, { 'Cache-Control': 'no-store' });
+        return res.end();
+      }
       const counts = {
         scans: db.prepare('SELECT COUNT(*) AS c FROM scans').get().c,
         findings: db.prepare('SELECT COUNT(*) AS c FROM scan_findings').get().c,
@@ -1202,8 +1211,11 @@ if (require.main === module) {
     } else {
       console.log('  Phone Wi-Fi  : Connect to Wi-Fi and check your IP with ipconfig');
     }
+    const adminPassNote = process.env.ADMIN_PASSWORD
+      ? '(configured via ADMIN_PASSWORD env var)'
+      : 'Admin@12345 (default demo — set ADMIN_PASSWORD in production)';
     console.log(`  Database     : ${dbPath} (node:sqlite WAL mode)`);
-    console.log(`  Demo Admin   : ${adminEmail} / ${process.env.ADMIN_PASSWORD || 'Admin@123'}`);
+    console.log(`  Admin Account: ${adminEmail} / ${adminPassNote}`);
     console.log('');
   });
 }

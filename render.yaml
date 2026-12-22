@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: shieldcheck
+    runtime: node
+    plan: free
+    buildCommand: npm test
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: HOST
+        value: 0.0.0.0
+      - key: ADMIN_EMAIL
+        value: admin@shieldcheck.local
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: DB_PATH
+        value: ./data/shieldcheck.db
+      - key: UPLOADS_DIR
+        value: ./data/uploads
+    # For persistent SQLite & uploaded screenshots across restarts/deploys,
+    # upgrade to a paid plan (Starter+), attach a Persistent Disk mounted at /var/data,
+    # and change DB_PATH to /var/data/shieldcheck.db and UPLOADS_DIR to /var/data/uploads.
+    # disk:
+    #   name: shieldcheck-data
+    #   mountPath: /var/data
+    #   sizeGB: 1
