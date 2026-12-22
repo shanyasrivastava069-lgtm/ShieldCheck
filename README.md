@@ -2,6 +2,8 @@
 
 A full-stack cybersecurity awareness and threat-scoring web application built with **Node.js built-in HTTP + `node:sqlite`** (zero external npm dependencies required!).
 
+## Live : https://shieldcheck-xhww.onrender.com/
+
 ## Features
 - **Threat Scanner (`POST /api/analyze`)**: Scores pasted SMS, WhatsApp messages, emails, and URLs (`0–100`) using structural URL heuristics, live regex rules from SQLite, and known malicious/allowlisted threat-intelligence indicators.
 - **Persistent SQLite DBMS (`data/shieldcheck.db`)**: WAL-mode relational schema with foreign keys and indexes across 9 tables:
