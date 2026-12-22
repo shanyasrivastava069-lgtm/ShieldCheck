@@ -1,5 +1,7 @@
 # ShieldCheck v2 — Full-Stack Scam & Threat Awareness Platform
 
+## Live: https://shieldcheck-xhww.onrender.com
+
 A full-stack cybersecurity awareness and threat-scoring web application built with **Node.js built-in HTTP + `node:sqlite`** (zero external npm dependencies required!).
 
 ## Features
